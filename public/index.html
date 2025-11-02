@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RateFlow – Live USD Exchange Tracker</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f9fafb;
+      color: #111;
+      margin: 0;
+      padding: 10px 20px; /* reduced padding */
+      overflow: hidden; /* Prevent scrollbars */
+    }
+
+    h1 {
+      text-align: center;
+      color: #2563eb;
+      margin: 5px 0 10px 0; /* less top margin */
+      font-size: 1.8em;
+    }
+
+    .actions {
+      text-align: center;
+      margin-bottom: 15px; /* tighter vertical spacing */
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1em;
+      margin: 5px;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .main {
+      display: flex;
+      justify-content: space-evenly;
+      align-items: flex-start;
+      margin-top: 0; /* no extra space */
+    }
+
+    .section {
+      text-align: center;
+      width: 45%;
+    }
+
+    .section h2 {
+      color: #1e3a8a;
+      font-size: 1.4em;
+      margin-bottom: 3px;
+    }
+
+    .subtext {
+      font-size: 0.9em;
+      color: #555;
+      margin-bottom: 10px;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      padding: 15px;
+      width: 200px;
+      transition: 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+    }
+
+    .source {
+      font-size: 0.9em;
+      color: #666;
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .price {
+      font-size: 1.05em;
+      margin: 3px 0;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 8px;
+      color: #555;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <h1>💱 RateFlow – Live Currency Tracker</h1>
+
+  <div class="actions">
+    <button onclick="fetchQuotes()">🔄 Refresh Quotes</button>
+    <button onclick="fetchAverages()">📊 Show Averages</button>
+  </div>
+
+  <div class="main">
+    <!-- ARS Section -->
+    <div class="section">
+      <h2>🇦🇷 ARS</h2>
+      <p class="subtext">Argentine Peso – Value of 1 USD</p>
+      <div id="ars-container" class="container"></div>
+    </div>
+
+    <!-- BRL Section -->
+    <div class="section">
+      <h2>🇧🇷 BRL</h2>
+      <p class="subtext">Brazilian Real – Value of 1 USD</p>
+      <div id="brl-container" class="container"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>Data updates every 60s · Built with ❤️ using Node.js & Express</p>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:3000";
+
+    async function fetchQuotes() {
+      try {
+        const res = await fetch(`${API_URL}/quotes`);
+        const data = await res.json();
+
+        const arsContainer = document.getElementById("ars-container");
+        const brlContainer = document.getElementById("brl-container");
+        arsContainer.innerHTML = "";
+        brlContainer.innerHTML = "";
+
+        // Render ARS
+        data.ars?.forEach(q => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+            <div class="source">🌐 ${q.source}</div>
+            <div class="price"><strong>Buy:</strong> ${q.buy_price}</div>
+            <div class="price"><strong>Sell:</strong> ${q.sell_price}</div>
+            <div class="price" style="font-size:0.8em;color:#888;">${new Date(q.updated_at).toLocaleTimeString()}</div>
+          `;
+          arsContainer.appendChild(card);
+        });
+
+        // Render BRL
+        data.brl?.forEach(q => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+            <div class="source">🏦 ${q.source}</div>
+            <div class="price"><strong>Buy:</strong> ${q.buy_price}</div>
+            <div class="price"><strong>Sell:</strong> ${q.sell_price}</div>
+            <div class="price" style="font-size:0.8em;color:#888;">${new Date(q.updated_at).toLocaleTimeString()}</div>
+          `;
+          brlContainer.appendChild(card);
+        });
+
+      } catch (error) {
+        console.error("Error fetching quotes:", error);
+        document.getElementById("ars-container").innerHTML = "<p>⚠️ Error loading ARS data</p>";
+        document.getElementById("brl-container").innerHTML = "<p>⚠️ Error loading BRL data</p>";
+      }
+    }
+
+    async function fetchAverages() {
+      try {
+        const ars = await (await fetch(`${API_URL}/ars/average`)).json();
+        const brl = await (await fetch(`${API_URL}/brl/average`)).json();
+
+        alert(
+          `🇦🇷 ARS Average → Buy: ${ars.average_buy_price}, Sell: ${ars.average_sell_price}\n\n` +
+          `🇧🇷 BRL Average → Buy: ${brl.average_buy_price}, Sell: ${brl.average_sell_price}`
+        );
+      } catch {
+        alert("⚠️ Error fetching averages. Please try again.");
+      }
+    }
+
+    fetchQuotes();
+    setInterval(fetchQuotes, 60000);
+  </script>
+</body>
+</html>
